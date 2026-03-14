@@ -1,0 +1,49 @@
+# Vaultwarden + Cloudflare Tunnel Stack
+# No public ports exposed - all access via Cloudflare Tunnel
+# Deploy target: /opt/vaultwarden
+
+services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    env_file:
+      - vaultwarden.env
+    volumes:
+      - /opt/vaultwarden/data:/data
+    networks:
+      - vaultwarden-net
+    # No ports exposed - cloudflared connects via internal network
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+    # Required for SQLite and data operations
+    mem_limit: 512m
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    volumes:
+      - /opt/vaultwarden/cloudflared/credentials.json:/etc/cloudflared/credentials.json:ro
+      - /opt/vaultwarden/cloudflared/config.yml:/etc/cloudflared/config.yml:ro
+    networks:
+      - vaultwarden-net
+    depends_on:
+      - vaultwarden
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  vaultwarden-net:
+    driver: bridge
+    internal: false  # cloudflared needs outbound for tunnel; vaultwarden has no outbound

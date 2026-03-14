@@ -1,0 +1,19 @@
+# Cloudflare Tunnel Configuration
+# Copy to config.yml and place in /opt/vaultwarden/cloudflared/
+# Used by cloudflared container - credentials.json must be in same directory
+#
+# Create tunnel: cloudflared tunnel create vaultwarden
+# Get token: Cloudflare Zero Trust Dashboard > Access > Tunnels > Configure
+
+tunnel: REPLACE_WITH_TUNNEL_ID
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  # Vaultwarden web app + API + WebSocket (/notifications/hub)
+  - hostname: vault.devilops.org
+    service: http://vaultwarden:80
+    originRequest:
+      noTLSVerify: false
+      connectTimeout: 30s
+  # Catch-all
+  - service: http_status:404
